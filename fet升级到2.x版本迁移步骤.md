@@ -142,3 +142,5 @@ cssConfig.resolve.alias = {
         }
 ```
 **特别注意**:`cssConfig`这个字段是根据`fet.config.js`中的`webpackConfig: function (jsConfig, cssConfig, options)`这个配置传过来的，所以名字要根据实际情况而定。
+# 特别注意
+一定要删除掉没有用到的代码，以及没有引用到的组件，不要遗留冗余的代码
