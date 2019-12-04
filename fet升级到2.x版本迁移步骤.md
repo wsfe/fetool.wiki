@@ -49,6 +49,96 @@
   }
 ```
 # 更改配置文件名字
-将原先ft.config.js名字改成fet.config.js
+将原先`ft.config.js`名字改成`fet.config.js`
 # 升级配置
-## 
+## 升级js编译配置
+将`module.rules`中`test`为`/\.js$/`的配置改成
+```
+{
+          test: /\.js$/,
+          include: [resolve('src')], // 注意这行，resolve是你自己定义的函数，根据自己实际情况来写
+          use: {
+            loader: 'babel-loader',
+            options: {
+              presets: [[require.resolve('@babel/preset-env'),{
+                "modules": false,
+                "targets": {
+                  "browsers": [
+                    "> 1%",
+                    "last 2 versions",
+                    "not ie <= 8"
+                  ]
+                }
+              }]],
+              plugins: [require.resolve('@babel/plugin-transform-runtime')],
+              cacheDirectory: true
+            }
+          }
+        }
+```
+## 删除.babelrc配置
+将`.babelrc`配置删除
+## 升级css编译配置
+原先`extract-text-webpack-plugin`插件废弃，换成`mini-css-extract-plugin`,所以要引入`mini-css-extract-plugin`
+```
+const MiniCssExtractPlugin = require('mini-css-extract-plugin')
+```
+### 修改`module.rules`配置
+1. 将`test: /\.css$/`变更为
+```
+{
+  test: /\.css$/,
+    use: [
+      {
+        loader: MiniCssExtractPlugin.loader
+      },
+      'css-loader'
+        ]
+}
+```
+2. 变更对应的`sass`或者`less`配置，以`sass`为例，将配置变更成如下
+```
+{
+   test: /\.(scss|sass)$/,
+     use: [
+       {
+          loader: MiniCssExtractPlugin.loader
+       },
+       'css-loader',
+       'sass-loader'
+       ]
+}
+```
+### 更改plugins配置
+将原先`new ExtractTextPlugin(config.output.filename.replace('[ext]', '.css'))`删除，然后新增
+```
+new MiniCssExtractPlugin({
+        filename: config.output.filename.replace('[ext]', '.css'),
+        chunkFilename: config.output.filename.replace('[ext]', '.css')
+      })
+```
+### 修改css编译中的图片依赖（如果有必要的话）
+编译的时候也需要对ccs中的图片依赖进行处理，之前处理是这样的
+```
+{
+          test: /\.(scss|sass)$/,
+          use: ExtractTextPlugin.extract({
+            fallback: 'style-loader',
+            use: [{
+              loader: 'css-loader',
+              options: {
+                alias: {
+                  './images': resolve('images')
+                }
+              }
+            }, 'sass-loader']
+          })
+```
+有没有发现里面有个`alias`配置，将css中的`./images`指向`resolve('images')`这个目录，升级之后，已经不能这么写了。
+所以需要在`fet.config.js`的`cssConfig`配置加如下配置
+```
+cssConfig.resolve.alias = {
+          './images': resolve('images')
+        }
+```
+**特别注意**:`cssConfig`这个字段是根据`fet.config.js`中的`webpackConfig: function (jsConfig, cssConfig, options)`这个配置传过来的，所以名字要根据实际情况而定。
